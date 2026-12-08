@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Factory Piece Entry & Admin Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+  <!-- TOP BAR -->
+  <header class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between shadow">
+    <div>
+      <h1 class="text-lg font-bold tracking-wide">Factory Work Portal</h1>
+      <p id="modeSubtitle" class="text-xs text-slate-300">Worker Piece Entry</p>
+    </div>
+    <button id="toggleModeBtn" onclick="toggleAdminView()" class="bg-slate-700 hover:bg-slate-600 text-xs px-3 py-2 rounded-lg font-medium">
+      Admin Panel
+    </button>
+  </header>
+
+  <!-- ==================== WORKER VIEW ==================== -->
+  <main id="workerView" class="max-w-md mx-auto p-4 mt-4">
+    <div class="bg-white rounded-2xl shadow-md p-6">
+      <h2 class="text-xl font-bold text-slate-900 mb-1">Aaj ka Kaam Daalein</h2>
+      <p class="text-sm text-slate-500 mb-5">Apna naam, item aur banaye gaye piece ki sankhya chunein.</p>
+
+      <div id="workerMsg" class="hidden mb-4 p-3 rounded-xl text-sm font-medium"></div>
+
+      <form id="workerForm" onsubmit="submitWorkerEntry(event)" class="space-y-4">
+        <div>
+          <label class="block text-sm font-semibold mb-1">Worker ka Naam</label>
+          <select id="wWorker" required class="w-full border border-slate-300 rounded-xl p-3 bg-white text-base">
+            <option value="">Loading workers...</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold mb-1">Cloth / Item Type</label>
+          <select id="wItem" required class="w-full border border-slate-300 rounded-xl p-3 bg-white text-base">
+            <option value="">Loading items...</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold mb-1">Kitne Piece Banaye?</label>
+          <input id="wPieces" type="number" min="1" required placeholder="Jaise: 25"
+            class="w-full border border-slate-300 rounded-xl p-3 text-lg font-semibold" />
+        </div>
+
+        <button id="wSubmitBtn" type="submit"
+          class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl text-base shadow transition">
+          Entry Save Karein
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- ==================== ADMIN LOGIN ==================== -->
+  <section id="adminLoginView" class="hidden max-w-sm mx-auto p-4 mt-10">
+    <div class="bg-white rounded-2xl shadow-md p-6">
+      <h2 class="text-lg font-bold mb-1">Admin Login</h2>
+      <p class="text-xs text-slate-500 mb-4">Rates aur payment dekhne ke liye Admin PIN daalein.</p>
+      <div id="loginErr" class="hidden mb-3 text-sm text-red-600 font-medium"></div>
+      <input id="adminPinInput" type="password" inputmode="numeric" placeholder="Admin PIN daalein"
+        class="w-full border border-slate-300 rounded-xl p-3 mb-3 text-center text-lg tracking-widest" />
+      <button onclick="loginAdmin()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl">
+        Unlock Admin Panel
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== ADMIN PANEL ==================== -->
+  <section id="adminView" class="hidden max-w-5xl mx-auto p-4 pb-16">
+    <!-- Admin Nav Tabs -->
+    <div class="flex flex-wrap gap-2 mb-5">
+      <button onclick="switchTab('dashboard')" id="tab-dashboard" class="admin-tab px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white">Dashboard (Hisaab)</button>
+      <button onclick="switchTab('payments')" id="tab-payments" class="admin-tab px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border">Weekly Payment</button>
+      <button onclick="switchTab('rates')" id="tab-rates" class="admin-tab px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border">Piece Rates</button>
+      <button onclick="switchTab('entries')" id="tab-entries" class="admin-tab px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border">All Entries</button>
+      <button onclick="switchTab('workers')" id="tab-workers" class="admin-tab px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border">Workers & QR</button>
+      <button onclick="loadAdminData()" class="ml-auto px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Refresh Data</button>
+    </div>
+
+    <!-- TAB 1: DASHBOARD -->
+    <div id="panel-dashboard" class="admin-panel space-y-5">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-2xl shadow-sm">
+          <p class="text-xs text-slate-500">Total Pieces</p>
+          <p id="statPieces" class="text-2xl font-bold text-slate-900">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl shadow-sm">
+          <p class="text-xs text-slate-500">Total Kamai</p>
+          <p id="statEarned" class="text-2xl font-bold text-indigo-600">₹0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl shadow-sm">
+          <p class="text-xs text-slate-500">Total Paid</p>
+          <p id="statPaid" class="text-2xl font-bold text-emerald-600">₹0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl shadow-sm">
+          <p class="text-xs text-slate-500">Total Baki (Balance)</p>
+          <p id="statBalance" class="text-2xl font-bold text-rose-600">₹0</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm overflow-x-auto">
+        <div class="p-4 border-b font-bold text-slate-800">Worker-wise Hisaab</div>
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+            <tr>
+              <th class="p-3">Worker</th>
+              <th class="p-3">Pieces</th>
+              <th class="p-3">Total Kamai</th>
+              <th class="p-3">Total Paid</th>
+              <th class="p-3">Bacha Hua</th>
+              <th class="p-3">Action</th>
+            </tr>
+          </thead>
+          <tbody id="summaryTableBody" class="divide-y"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 2: WEEKLY PAYMENTS -->
+    <div id="panel-payments" class="admin-panel hidden space-y-5">
+      <div class="bg-white p-5 rounded-2xl shadow-sm">
+        <h3 class="font-bold mb-3">Weekly Payment / Advance Add Karein</h3>
+        <form onsubmit="addPayment(event)" class="grid grid-cols-1 md:grid-cols-5 gap-3">
+          <select id="pWorker" required class="border rounded-xl p-2.5 bg-white"></select>
+          <input id="pAmount" type="number" min="1" required placeholder="Amount (₹)" class="border rounded-xl p-2.5" />
+          <input id="pDate" type="date" required class="border rounded-xl p-2.5" />
+          <input id="pNote" type="text" placeholder="Note (e.g. Weekly Payment)" value="Weekly Payment" class="border rounded-xl p-2.5" />
+          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl p-2.5">Save Payment</button>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm overflow-x-auto">
+        <div class="p-4 border-b font-bold">Payment History</div>
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+            <tr>
+              <th class="p-3">Date</th>
+              <th class="p-3">Worker</th>
+              <th class="p-3">Amount</th>
+              <th class="p-3">Note</th>
+            </tr>
+          </thead>
+          <tbody id="paymentsTableBody" class="divide-y"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 3: PIECE RATES (ADMIN ONLY) -->
+    <div id="panel-rates" class="admin-panel hidden space-y-5">
+      <div class="bg-white p-5 rounded-2xl shadow-sm">
+        <h3 class="font-bold mb-1">Piece Rate Set / Update Karein</h3>
+        <p class="text-xs text-slate-500 mb-3">Ye rate sirf Admin Panel me dikhega, workers ko nahi.</p>
+        <form onsubmit="saveRate(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <input id="rItem" type="text" required placeholder="Item Name (jaise: Cargo Pant, Top)" class="border rounded-xl p-2.5" />
+          <input id="rPrice" type="number" step="0.5" min="0" required placeholder="Rate per piece (₹)" class="border rounded-xl p-2.5" />
+          <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl p-2.5">Save Rate</button>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+            <tr>
+              <th class="p-3">Item Name</th>
+              <th class="p-3">Rate / Piece</th>
+              <th class="p-3">Action</th>
+            </tr>
+          </thead>
+          <tbody id="ratesTableBody" class="divide-y"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 4: ALL ENTRIES -->
+    <div id="panel-entries" class="admin-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm overflow-x-auto">
+        <div class="p-4 border-b flex flex-wrap items-center justify-between gap-2">
+          <span class="font-bold">Sabhi Piece Entries</span>
+          <select id="filterWorker" onchange="renderEntries()" class="border rounded-lg p-1.5 text-sm bg-white">
+            <option value="">Sabhi Workers</option>
+          </select>
+        </div>
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+            <tr>
+              <th class="p-3">Date & Time</th>
+              <th class="p-3">Worker</th>
+              <th class="p-3">Item</th>
+              <th class="p-3">Pieces</th>
+              <th class="p-3">Rate</th>
+              <th class="p-3">Total</th>
+              <th class="p-3">Action</th>
+            </tr>
+          </thead>
+          <tbody id="entriesTableBody" class="divide-y"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 5: WORKERS & QR CODE -->
+    <div id="panel-workers" class="admin-panel hidden grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="bg-white p-5 rounded-2xl shadow-sm space-y-4">
+        <h3 class="font-bold">Naya Worker Add Karein</h3>
+        <form onsubmit="addWorker(event)" class="space-y-3">
+          <input id="newWorkerName" type="text" required placeholder="Worker ka Pura Naam" class="w-full border rounded-xl p-2.5" />
+          <input id="newWorkerPhone" type="tel" placeholder="Phone Number (Optional)" class="w-full border rounded-xl p-2.5" />
+          <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl p-2.5">Add Worker</button>
+        </form>
+        <div class="pt-2 border-t">
+          <p class="text-xs font-semibold text-slate-500 mb-2">Registered Workers:</p>
+          <ul id="workersList" class="space-y-1 text-sm"></ul>
+        </div>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl shadow-sm flex flex-col items-center text-center">
+        <h3 class="font-bold mb-1">Factory QR Code</h3>
+        <p class="text-xs text-slate-500 mb-4">Isko print karke factory me laga dein. Workers scan karke sidha piece entry kar sakte hain.</p>
+        <img id="qrImage" alt="Factory QR Code" class="w-52 h-52 border p-2 rounded-xl mb-3" />
+        <p id="qrUrlText" class="text-xs text-slate-400 break-all mb-3"></p>
+        <button onclick="window.print()" class="bg-indigo-600 text-white text-sm font-semibold px-4 py-2 rounded-xl">Print QR</button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // ====== YAHAN APNA GOOGLE APPS SCRIPT WEB APP URL PASTE KAREIN ======
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzcncSsfb-HHAr_Nuw0bnsLWbZqkT-igkplyr_py8cl-nLq5wHh29AQEJQjMy_EsI";
+
+    let adminPin = sessionStorage.getItem("factory_admin_pin") || "";
+    let adminData = { workers: [], rates: [], entries: [], payments: [], summary: [] };
+
+    // Init
+    document.getElementById("pDate").valueAsDate = new Date();
+    loadPublicData();
+
+    async function apiGet(params) {
+      const url = SCRIPT_URL + "?" + new URLSearchParams(params).toString();
+      const res = await fetch(url);
+      return await res.json();
+    }
+
+    async function apiPost(payload) {
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    async function loadPublicData() {
+      try {
+        const res = await apiGet({ action: "public" });
+        if (!res.ok) return;
+        const wSel = document.getElementById("wWorker");
+        const iSel = document.getElementById("wItem");
+        wSel.innerHTML = `<option value="">-- Naam chunein --</option>` +
+          res.workers.map(w => `<option value="${w}">${w}</option>`).join("");
+        iSel.innerHTML = `<option value="">-- Item chunein --</option>` +
+          res.items.map(i => `<option value="${i}">${i}</option>`).join("");
+      } catch (e) {
+        showWorkerMsg("Google Sheet se connect nahi ho paya. SCRIPT_URL check karein.", false);
+      }
+    }
+
+    function showWorkerMsg(text, ok) {
+      const box = document.getElementById("workerMsg");
+      box.textContent = text;
+      box.className = "mb-4 p-3 rounded-xl text-sm font-medium " +
+        (ok ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200");
+      box.classList.remove("hidden");
+    }
+
+    async function submitWorkerEntry(e) {
+      e.preventDefault();
+      const btn = document.getElementById("wSubmitBtn");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      const worker = document.getElementById("wWorker").value;
+      const item = document.getElementById("wItem").value;
+      const pieces = document.getElementById("wPieces").value;
+
+      const res = await apiPost({ action: "addEntry", worker, item, pieces });
+      btn.disabled = false;
+      btn.textContent = "Entry Save Karein";
+
+      if (res.ok) {
+        showWorkerMsg(`Saved! ${worker} - ${pieces} pcs (${item}) [${res.date} ${res.time}]`, true);
+        document.getElementById("wPieces").value = "";
+      } else {
+        showWorkerMsg(res.error || "Error aa gaya.", false);
+      }
+    }
+
+    // ---- VIEW SWITCHING ----
+    function toggleAdminView() {
+      const workerView = document.getElementById("workerView");
+      const loginView = document.getElementById("adminLoginView");
+      const adminView = document.getElementById("adminView");
+      const btn = document.getElementById("toggleModeBtn");
+      const sub = document.getElementById("modeSubtitle");
+
+      const showingWorker = !workerView.classList.contains("hidden");
+      if (showingWorker) {
+        workerView.classList.add("hidden");
+        btn.textContent = "Worker Page";
+        sub.textContent = "Admin Dashboard";
+        if (adminPin) {
+          adminView.classList.remove("hidden");
+          loadAdminData();
+        } else {
+          loginView.classList.remove("hidden");
+        }
+      } else {
+        loginView.classList.add("hidden");
+        adminView.classList.add("hidden");
+        workerView.classList.remove("hidden");
+        btn.textContent = "Admin Panel";
+        sub.textContent = "Worker Piece Entry";
+        loadPublicData();
+      }
+    }
+
+    async function loginAdmin() {
+      const pin = document.getElementById("adminPinInput").value.trim();
+      const err = document.getElementById("loginErr");
+      err.classList.add("hidden");
+
+      const res = await apiGet({ action: "admin", pin });
+      if (res.ok) {
+        adminPin = pin;
+        sessionStorage.setItem("factory_admin_pin", pin);
+        adminData = res;
+        document.getElementById("adminLoginView").classList.add("hidden");
+        document.getElementById("adminView").classList.remove("hidden");
+        renderAdminAll();
+      } else {
+        err.textContent = res.error || "Galat PIN";
+        err.classList.remove("hidden");
+      }
+    }
+
+    async function loadAdminData() {
+      const res = await apiGet({ action: "admin", pin: adminPin });
+      if (res.ok) {
+        adminData = res;
+        renderAdminAll();
+      }
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".admin-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById("panel-" + name).classList.remove("hidden");
+      document.querySelectorAll(".admin-tab").forEach(t => {
+        t.className = "admin-tab px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border";
+      });
+      document.getElementById("tab-" + name).className = "admin-tab px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white";
+    }
+
+    function renderAdminAll() {
+      // Stats
+      let tPieces = 0, tEarned = 0, tPaid = 0;
+      adminData.summary.forEach(s => {
+        tPieces += s.pieces;
+        tEarned += s.earned;
+        tPaid += s.paid;
+      });
+      document.getElementById("statPieces").textContent = tPieces;
+      document.getElementById("statEarned").textContent = "₹" + tEarned.toLocaleString("en-IN");
+      document.getElementById("statPaid").textContent = "₹" + tPaid.toLocaleString("en-IN");
+      document.getElementById("statBalance").textContent = "₹" + (tEarned - tPaid).toLocaleString("en-IN");
+
+      // Summary Table
+      document.getElementById("summaryTableBody").innerHTML = adminData.summary.map(s => `
+        <tr>
+          <td class="p-3 font-semibold">${s.worker}</td>
+          <td class="p-3">${s.pieces}</td>
+          <td class="p-3">₹${s.earned.toLocaleString("en-IN")}</td>
+          <td class="p-3 text-emerald-700">₹${s.paid.toLocaleString("en-IN")}</td>
+          <td class="p-3 font-bold ${s.balance > 0 ? 'text-rose-600' : 'text-emerald-600'}">₹${s.balance.toLocaleString("en-IN")}</td>
+          <td class="p-3">
+            <button onclick="quickPay('${s.worker}', ${Math.max(0, s.balance)})" class="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg font-semibold">Pay</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" class="p-4 text-center text-slate-400">Koi data nahi hai</td></tr>`;
+
+      // Worker Dropdowns
+      const workerOpts = adminData.workers.map(w => `<option value="${w.name}">${w.name}</option>`).join("");
+      document.getElementById("pWorker").innerHTML = `<option value="">-- Worker chunein --</option>` + workerOpts;
+      document.getElementById("filterWorker").innerHTML = `<option value="">Sabhi Workers</option>` + workerOpts;
+
+      // Payments Table
+      document.getElementById("paymentsTableBody").innerHTML = adminData.payments.map(p => `
+        <tr>
+          <td class="p-3">${p.date}</td>
+          <td class="p-3 font-semibold">${p.worker}</td>
+          <td class="p-3 font-bold text-emerald-700">₹${p.amount.toLocaleString("en-IN")}</td>
+          <td class="p-3 text-slate-500">${p.note}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="4" class="p-4 text-center text-slate-400">Abhi koi payment record nahi hai</td></tr>`;
+
+      // Rates Table
+      document.getElementById("ratesTableBody").innerHTML = adminData.rates.map(r => `
+        <tr>
+          <td class="p-3 font-semibold">${r.item}</td>
+          <td class="p-3 font-bold text-indigo-700">₹${r.rate} / piece</td>
+          <td class="p-3">
+            <button onclick="deleteRate('${r.item}')" class="text-xs text-rose-600 hover:underline">Delete</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="3" class="p-4 text-center text-slate-400">Koi rate add nahi hai</td></tr>`;
+
+      // Workers List + QR
+      document.getElementById("workersList").innerHTML = adminData.workers.map(w => `
+        <li class="flex justify-between bg-slate-50 px-3 py-2 rounded-lg">
+          <span class="font-medium">${w.name}</span>
+          <span class="text-slate-400">${w.phone}</span>
+        </li>
+      `).join("") || `<li class="text-slate-400">Koi worker add nahi hai</li>`;
+
+      const pageUrl = window.location.origin + window.location.pathname;
+      document.getElementById("qrUrlText").textContent = pageUrl;
+      document.getElementById("qrImage").src =
+        "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=" + encodeURIComponent(pageUrl);
+
+      renderEntries();
+    }
+
+    function renderEntries() {
+      const f = document.getElementById("filterWorker").value;
+      const list = f ? adminData.entries.filter(e => e.worker === f) : adminData.entries;
+      document.getElementById("entriesTableBody").innerHTML = list.map(en => `
+        <tr>
+          <td class="p-3 whitespace-nowrap">${en.date} <span class="text-xs text-slate-400">${en.time}</span></td>
+          <td class="p-3 font-semibold">${en.worker}</td>
+          <td class="p-3">${en.item}</td>
+          <td class="p-3 font-bold">${en.pieces}</td>
+          <td class="p-3">₹${en.rate}</td>
+          <td class="p-3 font-semibold text-indigo-700">₹${en.total.toLocaleString("en-IN")}</td>
+          <td class="p-3">
+            <button onclick="deleteEntry('${en.id}')" class="text-xs text-rose-600 hover:underline">Delete</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="7" class="p-4 text-center text-slate-400">Koi entry nahi mili</td></tr>`;
+    }
+
+    function quickPay(workerName, balance) {
+      switchTab("payments");
+      document.getElementById("pWorker").value = workerName;
+      document.getElementById("pAmount").value = balance > 0 ? balance : "";
+    }
+
+    async function addPayment(e) {
+      e.preventDefault();
+      const res = await apiPost({
+        action: "addPayment",
+        pin: adminPin,
+        worker: document.getElementById("pWorker").value,
+        amount: document.getElementById("pAmount").value,
+        date: document.getElementById("pDate").value,
+        note: document.getElementById("pNote").value
+      });
+      if (res.ok) {
+        document.getElementById("pAmount").value = "";
+        loadAdminData();
+      } else alert(res.error);
+    }
+
+    async function saveRate(e) {
+      e.preventDefault();
+      const res = await apiPost({
+        action: "saveRate",
+        pin: adminPin,
+        item: document.getElementById("rItem").value,
+        rate: document.getElementById("rPrice").value
+      });
+      if (res.ok) {
+        document.getElementById("rItem").value = "";
+        document.getElementById("rPrice").value = "";
+        loadAdminData();
+      } else alert(res.error);
+    }
+
+    async function deleteRate(item) {
+      if (!confirm(`"${item}" ka rate delete karein?`)) return;
+      const res = await apiPost({ action: "deleteRate", pin: adminPin, item });
+      if (res.ok) loadAdminData();
+    }
+
+    async function addWorker(e) {
+      e.preventDefault();
+      const res = await apiPost({
+        action: "addWorker",
+        pin: adminPin,
+        name: document.getElementById("newWorkerName").value,
+        phone: document.getElementById("newWorkerPhone").value
+      });
+      if (res.ok) {
+        document.getElementById("newWorkerName").value = "";
+        document.getElementById("newWorkerPhone").value = "";
+        loadAdminData();
+      } else alert(res.error);
+    }
+
+    async function deleteEntry(id) {
+      if (!confirm("Ye entry delete karein?")) return;
+      const res = await apiPost({ action: "deleteEntry", pin: adminPin, id });
+      if (res.ok) loadAdminData();
+    }
+  </script>
+</body>
+</html>
