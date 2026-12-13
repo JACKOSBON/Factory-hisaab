@@ -9,77 +9,198 @@
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 
   <!-- TOP BAR -->
-  <header class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between shadow">
+  <header class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between shadow sticky top-0 z-10">
     <div>
       <h1 class="text-lg font-bold tracking-wide">Factory Work Portal</h1>
-      <p id="modeSubtitle" class="text-xs text-slate-300">Worker Piece Entry</p>
+      <p id="modeSubtitle" class="text-xs text-slate-300">Worker Portal</p>
     </div>
-    <button id="toggleModeBtn" onclick="toggleAdminView()" class="bg-slate-700 hover:bg-slate-600 text-xs px-3 py-2 rounded-lg font-medium">
-      Admin Panel
-    </button>
+    <div class="flex items-center gap-2">
+      <span id="syncBadge" class="hidden text-[11px] bg-indigo-500/30 text-indigo-200 px-2 py-1 rounded-md">Syncing...</span>
+      <button id="toggleModeBtn" onclick="toggleAdminView()" class="bg-slate-700 hover:bg-slate-600 text-xs px-3 py-2 rounded-lg font-medium">
+        Admin Panel
+      </button>
+    </div>
   </header>
 
   <!-- ==================== WORKER VIEW ==================== -->
-  <main id="workerView" class="max-w-md mx-auto p-4 mt-4">
-    <div class="bg-white rounded-2xl shadow-md p-6">
-      <h2 class="text-xl font-bold text-slate-900 mb-1">Aaj ka Kaam Daalein</h2>
-      <p class="text-sm text-slate-500 mb-5">Apna naam, item aur banaye gaye piece ki sankhya chunein.</p>
+  <main id="workerView" class="max-w-md mx-auto p-4 mt-3 pb-12">
 
-      <div id="workerMsg" class="hidden mb-4 p-3 rounded-xl text-sm font-medium"></div>
+    <!-- WORKER LOGIN BOX -->
+    <div id="workerLoginBox" class="bg-white rounded-2xl shadow-md p-6">
+      <h2 class="text-xl font-bold text-slate-900 mb-1">Worker Login</h2>
+      <p class="text-sm text-slate-500 mb-5">Kaam daalne ya apna record dekhne ke liye apna naam aur PIN daalein.</p>
 
-      <form id="workerForm" onsubmit="submitWorkerEntry(event)" class="space-y-4">
+      <div id="workerLoginErr" class="hidden mb-4 p-3 rounded-xl text-sm font-medium bg-rose-50 text-rose-700 border border-rose-200"></div>
+
+      <form onsubmit="loginWorker(event)" class="space-y-4">
         <div>
-          <label class="block text-sm font-semibold mb-1">Worker ka Naam</label>
-          <select id="wWorker" required class="w-full border border-slate-300 rounded-xl p-3 bg-white text-base">
+          <label class="block text-sm font-semibold mb-1">Apna Naam Chunein</label>
+          <select id="loginWorkerName" required class="w-full border border-slate-300 rounded-xl p-3 bg-white text-base">
             <option value="">Loading workers...</option>
           </select>
         </div>
 
         <div>
-          <label class="block text-sm font-semibold mb-1">Cloth / Item Type</label>
-          <select id="wItem" required class="w-full border border-slate-300 rounded-xl p-3 bg-white text-base">
-            <option value="">Loading items...</option>
-          </select>
+          <label class="block text-sm font-semibold mb-1">Apna PIN Daalein</label>
+          <input id="loginWorkerPin" type="password" inputmode="numeric" required placeholder="4-digit PIN"
+            class="w-full border border-slate-300 rounded-xl p-3 text-center text-lg tracking-widest" />
         </div>
 
-        <div>
-          <label class="block text-sm font-semibold mb-1">Kitne Piece Banaye?</label>
-          <input id="wPieces" type="number" min="1" required placeholder="Jaise: 25"
-            class="w-full border border-slate-300 rounded-xl p-3 text-lg font-semibold" />
-        </div>
-
-        <button id="wSubmitBtn" type="submit"
-          class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl text-base shadow transition">
-          Entry Save Karein
+        <button id="wLoginBtn" type="submit"
+          class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl text-base shadow">
+          Login Karein
         </button>
       </form>
     </div>
+
+    <!-- WORKER LOGGED-IN AREA -->
+    <div id="workerPortalBox" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm px-4 py-3 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-500">Logged in as</p>
+          <p id="loggedWorkerTitle" class="font-bold text-slate-900 text-base"></p>
+        </div>
+        <button onclick="logoutWorker()" class="text-xs bg-rose-50 text-rose-600 border border-rose-200 px-3 py-1.5 rounded-lg font-semibold">
+          Logout
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button id="wTab-add" onclick="switchWorkerTab('add')" class="py-2.5 rounded-xl text-sm font-bold bg-indigo-600 text-white shadow-sm">
+          + Kaam Daalein
+        </button>
+        <button id="wTab-history" onclick="switchWorkerTab('history')" class="py-2.5 rounded-xl text-sm font-bold bg-white text-slate-700 border">
+          Mera Kaam
+        </button>
+      </div>
+
+      <!-- WORKER TAB 1: ADD ENTRY -->
+      <div id="wPanel-add" class="bg-white rounded-2xl shadow-md p-6">
+        <h2 class="text-lg font-bold text-slate-900 mb-1">Aaj ka Kaam Daalein</h2>
+        <p class="text-xs text-slate-500 mb-4">Item aur banaye gaye piece ki sankhya daalein.</p>
+
+        <div id="workerMsg" class="hidden mb-4 p-3 rounded-xl text-sm font-medium"></div>
+
+        <form onsubmit="submitWorkerEntry(event)" class="space-y-4">
+          <div>
+            <label class="block text-sm font-semibold mb-1">Cloth / Item Type</label>
+            <select id="wItem" required class="w-full border border-slate-300 rounded-xl p-3 bg-white text-base">
+              <option value="">Loading items...</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold mb-1">Kitne Piece Banaye?</label>
+            <input id="wPieces" type="number" min="1" required placeholder="Jaise: 25"
+              class="w-full border border-slate-300 rounded-xl p-3 text-lg font-semibold" />
+          </div>
+
+          <button id="wSubmitBtn" type="submit"
+            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl text-base shadow">
+            Entry Save Karein
+          </button>
+        </form>
+      </div>
+
+      <!-- WORKER TAB 2: MY WORK HISTORY -->
+      <div id="wPanel-history" class="hidden space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white p-4 rounded-2xl shadow-sm text-center">
+            <p class="text-xs text-slate-500">Aaj ke Pieces</p>
+            <p id="myTodayPieces" class="text-2xl font-bold text-indigo-600">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl shadow-sm text-center">
+            <p class="text-xs text-slate-500">Total Pieces</p>
+            <p id="myTotalPieces" class="text-2xl font-bold text-slate-900">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+          <div class="p-3.5 border-b flex items-center justify-between">
+            <span class="font-bold text-sm text-slate-800">Mere Kaam ka Record</span>
+            <button onclick="loadWorkerHistory()" class="text-xs text-indigo-600 font-semibold">Refresh</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                <tr>
+                  <th class="p-3">Date & Time</th>
+                  <th class="p-3">Item</th>
+                  <th class="p-3 text-right">Pieces</th>
+                </tr>
+              </thead>
+              <tbody id="myHistoryBody" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
   </main>
 
-  <!-- ==================== ADMIN LOGIN ==================== -->
-  <section id="adminLoginView" class="hidden max-w-sm mx-auto p-4 mt-10">
-    <div class="bg-white rounded-2xl shadow-md p-6">
-      <h2 class="text-lg font-bold mb-1">Admin Login</h2>
-      <p class="text-xs text-slate-500 mb-4">Rates aur payment dekhne ke liye Admin PIN daalein.</p>
-      <div id="loginErr" class="hidden mb-3 text-sm text-red-600 font-medium"></div>
-      <input id="adminPinInput" type="password" inputmode="numeric" placeholder="Admin PIN daalein"
-        class="w-full border border-slate-300 rounded-xl p-3 mb-3 text-center text-lg tracking-widest" />
-      <button onclick="loginAdmin()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl">
-        Unlock Admin Panel
-      </button>
+  <!-- ==================== ADMIN LOGIN (FACE ID + PIN) ==================== -->
+  <section id="adminLoginView" class="hidden max-w-sm mx-auto p-4 mt-8">
+    <div class="bg-white rounded-3xl shadow-md p-6 border border-slate-200">
+      <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-2xl mb-3">
+        🔐
+      </div>
+      <h2 class="text-xl font-bold text-slate-900 mb-1">Admin Lock</h2>
+      <p class="text-xs text-slate-500 mb-5">Rates aur hisaab dekhne ke liye Face ID ya Admin PIN se unlock karein.</p>
+
+      <div id="loginErr" class="hidden mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-semibold"></div>
+
+      <!-- Face ID Button (Shown if registered on this iPhone) -->
+      <div id="faceIdLoginBox" class="hidden mb-4">
+        <button id="faceLoginBtn" type="button" onclick="loginWithFaceID()"
+          class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-2xl flex items-center justify-center gap-2 shadow-md transition">
+          <span class="text-lg">🪪</span>
+          <span id="faceLoginBtnText">Face ID se Unlock Karein</span>
+        </button>
+        <div class="relative flex py-3 items-center">
+          <div class="flex-grow border-t border-slate-200"></div>
+          <span class="flex-shrink mx-3 text-[11px] uppercase text-slate-400 font-semibold">ya Admin PIN daalein</span>
+          <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+      </div>
+
+      <form onsubmit="loginAdminWithPin(event)" class="space-y-3">
+        <input id="adminPinInput" type="password" placeholder="Admin PIN daalein"
+          class="w-full border border-slate-300 rounded-xl p-3 text-center text-lg tracking-widest" />
+        <button id="adminLoginBtn" type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 rounded-xl">
+          Unlock with PIN
+        </button>
+      </form>
     </div>
   </section>
 
   <!-- ==================== ADMIN PANEL ==================== -->
   <section id="adminView" class="hidden max-w-5xl mx-auto p-4 pb-16">
-    <!-- Admin Nav Tabs -->
+    <!-- Face ID Setup Banner -->
+    <div id="faceSetupBanner" class="mb-4 bg-white border border-indigo-100 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+      <div class="flex items-center gap-2.5">
+        <span class="text-xl">🪪</span>
+        <div>
+          <p id="faceStatusTitle" class="text-xs font-bold text-slate-900">iPhone Face ID Lock</p>
+          <p id="faceStatusDesc" class="text-[11px] text-slate-500">Agli baar bina PIN ke seedha Face ID se kholne ke liye enable karein.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="enableFaceBtn" onclick="registerFaceID()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm">
+          Enable Face ID
+        </button>
+        <button id="lockAdminBtn" onclick="lockAdminSession()" class="bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold px-3 py-2 rounded-xl">
+          Lock
+        </button>
+      </div>
+    </div>
+
+    <!-- Admin Tabs -->
     <div class="flex flex-wrap gap-2 mb-5">
       <button onclick="switchTab('dashboard')" id="tab-dashboard" class="admin-tab px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white">Dashboard (Hisaab)</button>
       <button onclick="switchTab('payments')" id="tab-payments" class="admin-tab px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border">Weekly Payment</button>
       <button onclick="switchTab('rates')" id="tab-rates" class="admin-tab px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border">Piece Rates</button>
       <button onclick="switchTab('entries')" id="tab-entries" class="admin-tab px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border">All Entries</button>
       <button onclick="switchTab('workers')" id="tab-workers" class="admin-tab px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-700 border">Workers & QR</button>
-      <button onclick="loadAdminData()" class="ml-auto px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Refresh Data</button>
+      <button id="refreshAdminBtn" onclick="loadAdminData()" class="ml-auto px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Refresh Data</button>
     </div>
 
     <!-- TAB 1: DASHBOARD -->
@@ -130,7 +251,7 @@
           <input id="pAmount" type="number" min="1" required placeholder="Amount (₹)" class="border rounded-xl p-2.5" />
           <input id="pDate" type="date" required class="border rounded-xl p-2.5" />
           <input id="pNote" type="text" placeholder="Note (e.g. Weekly Payment)" value="Weekly Payment" class="border rounded-xl p-2.5" />
-          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl p-2.5">Save Payment</button>
+          <button id="pSubmitBtn" type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl p-2.5">Save Payment</button>
         </form>
       </div>
 
@@ -150,7 +271,7 @@
       </div>
     </div>
 
-    <!-- TAB 3: PIECE RATES (ADMIN ONLY) -->
+    <!-- TAB 3: PIECE RATES -->
     <div id="panel-rates" class="admin-panel hidden space-y-5">
       <div class="bg-white p-5 rounded-2xl shadow-sm">
         <h3 class="font-bold mb-1">Piece Rate Set / Update Karein</h3>
@@ -158,7 +279,7 @@
         <form onsubmit="saveRate(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <input id="rItem" type="text" required placeholder="Item Name (jaise: Cargo Pant, Top)" class="border rounded-xl p-2.5" />
           <input id="rPrice" type="number" step="0.5" min="0" required placeholder="Rate per piece (₹)" class="border rounded-xl p-2.5" />
-          <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl p-2.5">Save Rate</button>
+          <button id="rSubmitBtn" type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl p-2.5">Save Rate</button>
         </form>
       </div>
 
@@ -209,17 +330,18 @@
         <form onsubmit="addWorker(event)" class="space-y-3">
           <input id="newWorkerName" type="text" required placeholder="Worker ka Pura Naam" class="w-full border rounded-xl p-2.5" />
           <input id="newWorkerPhone" type="tel" placeholder="Phone Number (Optional)" class="w-full border rounded-xl p-2.5" />
-          <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl p-2.5">Add Worker</button>
+          <input id="newWorkerPin" type="text" inputmode="numeric" required placeholder="Worker Login PIN (jaise: 1111)" class="w-full border rounded-xl p-2.5" />
+          <button id="addWorkerBtn" type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl p-2.5">Add Worker</button>
         </form>
         <div class="pt-2 border-t">
-          <p class="text-xs font-semibold text-slate-500 mb-2">Registered Workers:</p>
-          <ul id="workersList" class="space-y-1 text-sm"></ul>
+          <p class="text-xs font-semibold text-slate-500 mb-2">Registered Workers (PIN ke sath):</p>
+          <ul id="workersList" class="space-y-2 text-sm"></ul>
         </div>
       </div>
 
       <div class="bg-white p-5 rounded-2xl shadow-sm flex flex-col items-center text-center">
         <h3 class="font-bold mb-1">Factory QR Code</h3>
-        <p class="text-xs text-slate-500 mb-4">Isko print karke factory me laga dein. Workers scan karke sidha piece entry kar sakte hain.</p>
+        <p class="text-xs text-slate-500 mb-4">Isko print karke factory me laga dein. Workers scan karke apna PIN daal kar entry kar sakte hain.</p>
         <img id="qrImage" alt="Factory QR Code" class="w-52 h-52 border p-2 rounded-xl mb-3" />
         <p id="qrUrlText" class="text-xs text-slate-400 break-all mb-3"></p>
         <button onclick="window.print()" class="bg-indigo-600 text-white text-sm font-semibold px-4 py-2 rounded-xl">Print QR</button>
@@ -228,14 +350,32 @@
   </section>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbykB3qb-aeAafJCU0Bja6VlVzWToX7ROO8MfwlNeSupRz64_bIIV0RaLajHHDjpCMRO/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxbstAyPtyO-mkbd-kX8iAnq0uMrCtfvKpkwhtugLxieJfhIS5aN3hKcQRS9RgXrwpN/exec";
 
     let adminPin = sessionStorage.getItem("factory_admin_pin") || "";
-    let adminData = { workers: [], rates: [], entries: [], payments: [], summary: [] };
+    let faceToken = sessionStorage.getItem("factory_face_token") || "";
+    let savedFaceCredId = localStorage.getItem("factory_face_cred_id") || "";
+    let preloadedFaceChallenge = "";
+
+    let currentWorker = localStorage.getItem("factory_worker_name") || "";
+    let currentWorkerPin = localStorage.getItem("factory_worker_pin") || "";
+    let workerHistory = JSON.parse(localStorage.getItem("cache_worker_hist") || "null") || { todayPieces: 0, totalPieces: 0, entries: [] };
+    let adminData = JSON.parse(localStorage.getItem("cache_admin_data") || "null") || { workers: [], rates: [], entries: [], payments: [], summary: [] };
 
     // Init
     document.getElementById("pDate").valueAsDate = new Date();
+    loadCachedPublic();
     loadPublicData();
+    preloadFaceIdChallenge();
+
+    if (currentWorker && currentWorkerPin) {
+      openWorkerPortal(workerHistory);
+      loadWorkerHistory();
+    }
+
+    function setSyncing(on) {
+      document.getElementById("syncBadge").classList.toggle("hidden", !on);
+    }
 
     async function apiGet(params) {
       const url = SCRIPT_URL + "?" + new URLSearchParams(params).toString();
@@ -252,19 +392,319 @@
       return await res.json();
     }
 
+    function adminAuthFields() {
+      return { pin: adminPin, faceToken: faceToken };
+    }
+
+    // ---- WEBAUTHN / NATIVE IPHONE FACE ID HELPERS ----
+    function bufToB64Url(buf) {
+      const bytes = new Uint8Array(buf);
+      let str = "";
+      for (let i = 0; i < bytes.byteLength; i++) str += String.fromCharCode(bytes[i]);
+      return btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function b64UrlToBuf(b64url) {
+      const pad = "=".repeat((4 - (b64url.length % 4)) % 4);
+      const b64 = (b64url + pad).replace(/-/g, "+").replace(/_/g, "/");
+      const raw = atob(b64);
+      const arr = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+      return arr.buffer;
+    }
+
+    async function preloadFaceIdChallenge() {
+      if (!savedFaceCredId) return;
+      try {
+        const res = await apiGet({ action: "getFaceChallenge" });
+        if (res.ok && res.challenge) preloadedFaceChallenge = res.challenge;
+      } catch (e) {}
+    }
+
+    function updateFaceIdUI() {
+      const hasLocalCred = Boolean(savedFaceCredId);
+      document.getElementById("faceIdLoginBox").classList.toggle("hidden", !hasLocalCred);
+
+      const title = document.getElementById("faceStatusTitle");
+      const desc = document.getElementById("faceStatusDesc");
+      const btn = document.getElementById("enableFaceBtn");
+
+      if (hasLocalCred) {
+        title.textContent = "✅ iPhone Face ID Active";
+        desc.textContent = "Is phone par Face ID lock chalu hai.";
+        btn.textContent = "Re-setup Face ID";
+        btn.className = "bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-3 py-2 rounded-xl";
+      } else {
+        title.textContent = "🪪 iPhone Face ID Lock";
+        desc.textContent = "Agli baar seedha Face ID se unlock karne ke liye enable karein.";
+        btn.textContent = "Enable Face ID";
+        btn.className = "bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm";
+      }
+    }
+
+    async function registerFaceID() {
+      if (!window.PublicKeyCredential) {
+        alert("Aapke browser me Face ID / Passkey support nahi hai. Safari use karein.");
+        return;
+      }
+
+      const btn = document.getElementById("enableFaceBtn");
+      btn.disabled = true;
+      btn.textContent = "Scanning...";
+
+      try {
+        const challenge = new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+
+        const publicKey = {
+          challenge: challenge,
+          rp: {
+            name: "Factory Work Portal",
+            ...(window.location.hostname ? { id: window.location.hostname } : {})
+          },
+          user: {
+            id: new Uint8Array([10, 20, 30, 40]),
+            name: "admin@factory",
+            displayName: "Factory Admin"
+          },
+          pubKeyCredParams: [
+            { alg: -7, type: "public-key" },
+            { alg: -257, type: "public-key" }
+          ],
+          authenticatorSelection: {
+            authenticatorAttachment: "platform",
+            userVerification: "required",
+            residentKey: "preferred"
+          },
+          timeout: 60000
+        };
+
+        const cred = await navigator.credentials.create({ publicKey });
+        const credId = bufToB64Url(cred.rawId);
+
+        const res = await apiPost({
+          action: "registerFaceId",
+          ...adminAuthFields(),
+          credId: credId
+        });
+
+        btn.disabled = false;
+        if (res.ok) {
+          savedFaceCredId = credId;
+          localStorage.setItem("factory_face_cred_id", credId);
+          if (res.faceToken) {
+            faceToken = res.faceToken;
+            sessionStorage.setItem("factory_face_token", res.faceToken);
+          }
+          updateFaceIdUI();
+          preloadFaceIdChallenge();
+          alert("✅ Face ID enable ho gaya! Ab agli baar seedha Face ID se Admin Panel khulega.");
+        } else {
+          updateFaceIdUI();
+          alert(res.error || "Face ID save nahi ho paya.");
+        }
+      } catch (err) {
+        btn.disabled = false;
+        updateFaceIdUI();
+        if (err.name !== "NotAllowedError") {
+          alert("Face ID error: " + err.message);
+        }
+      }
+    }
+
+    async function loginWithFaceID() {
+      const errBox = document.getElementById("loginErr");
+      const btn = document.getElementById("faceLoginBtn");
+      const btnText = document.getElementById("faceLoginBtnText");
+      errBox.classList.add("hidden");
+
+      if (!savedFaceCredId || !window.PublicKeyCredential) {
+        errBox.textContent = "Is device par Face ID set nahi hai. Neeche Admin PIN daalein.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      btn.disabled = true;
+      btnText.textContent = "Face ID Scan ho raha hai...";
+
+      try {
+        // Challenge pehle se preloaded ho to instant call hoga (iOS Safari gesture safe)
+        let chal = preloadedFaceChallenge;
+        if (!chal) {
+          const cRes = await apiGet({ action: "getFaceChallenge" });
+          if (!cRes.ok) throw new Error("Server se challenge nahi mila.");
+          chal = cRes.challenge;
+        }
+        preloadedFaceChallenge = "";
+
+        const assertion = await navigator.credentials.get({
+          publicKey: {
+            challenge: b64UrlToBuf(chal),
+            allowCredentials: [{
+              id: b64UrlToBuf(savedFaceCredId),
+              type: "public-key",
+              transports: ["internal"]
+            }],
+            userVerification: "required",
+            timeout: 60000
+          }
+        });
+
+        btnText.textContent = "Unlocking...";
+        const verifyRes = await apiGet({
+          action: "faceAdmin",
+          credId: bufToB64Url(assertion.rawId),
+          clientDataJSON: bufToB64Url(assertion.response.clientDataJSON),
+          authenticatorData: bufToB64Url(assertion.response.authenticatorData)
+        });
+
+        btn.disabled = false;
+        btnText.textContent = "Face ID se Unlock Karein";
+        preloadFaceIdChallenge();
+
+        if (verifyRes.ok) {
+          faceToken = verifyRes.faceToken;
+          sessionStorage.setItem("factory_face_token", faceToken);
+          adminData = verifyRes;
+          localStorage.setItem("cache_admin_data", JSON.stringify(verifyRes));
+
+          document.getElementById("adminLoginView").classList.add("hidden");
+          document.getElementById("adminView").classList.remove("hidden");
+          updateFaceIdUI();
+          renderAdminAll();
+        } else {
+          errBox.textContent = verifyRes.error || "Face ID verify nahi hua.";
+          errBox.classList.remove("hidden");
+        }
+      } catch (err) {
+        btn.disabled = false;
+        btnText.textContent = "Face ID se Unlock Karein";
+        preloadFaceIdChallenge();
+        errBox.textContent = "Face ID cancel ya fail hua — dobara tap karein ya neeche PIN daalein.";
+        errBox.classList.remove("hidden");
+      }
+    }
+
+    // ---- PUBLIC & WORKER LOGIC ----
+    function applyPublicData(data) {
+      const wSel = document.getElementById("loginWorkerName");
+      const iSel = document.getElementById("wItem");
+      const prevW = wSel.value;
+      const prevI = iSel.value;
+      wSel.innerHTML = `<option value="">-- Naam chunein --</option>` +
+        (data.workers || []).map(w => `<option value="${w}">${w}</option>`).join("");
+      iSel.innerHTML = `<option value="">-- Item chunein --</option>` +
+        (data.items || []).map(i => `<option value="${i}">${i}</option>`).join("");
+      if (prevW) wSel.value = prevW;
+      if (prevI) iSel.value = prevI;
+    }
+
+    function loadCachedPublic() {
+      const cached = localStorage.getItem("cache_public");
+      if (cached) applyPublicData(JSON.parse(cached));
+    }
+
     async function loadPublicData() {
+      setSyncing(true);
       try {
         const res = await apiGet({ action: "public" });
-        if (!res.ok) return;
-        const wSel = document.getElementById("wWorker");
-        const iSel = document.getElementById("wItem");
-        wSel.innerHTML = `<option value="">-- Naam chunein --</option>` +
-          res.workers.map(w => `<option value="${w}">${w}</option>`).join("");
-        iSel.innerHTML = `<option value="">-- Item chunein --</option>` +
-          res.items.map(i => `<option value="${i}">${i}</option>`).join("");
-      } catch (e) {
-        showWorkerMsg("Google Sheet se connect nahi ho paya. SCRIPT_URL check karein.", false);
+        if (res.ok) {
+          localStorage.setItem("cache_public", JSON.stringify(res));
+          applyPublicData(res);
+        }
+      } catch (e) {}
+      setSyncing(false);
+    }
+
+    async function loginWorker(e) {
+      e.preventDefault();
+      const name = document.getElementById("loginWorkerName").value;
+      const pin = document.getElementById("loginWorkerPin").value.trim();
+      const err = document.getElementById("workerLoginErr");
+      const btn = document.getElementById("wLoginBtn");
+      err.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "Checking...";
+
+      const res = await apiGet({ action: "workerData", worker: name, pin });
+      btn.disabled = false;
+      btn.textContent = "Login Karein";
+
+      if (res.ok) {
+        currentWorker = name;
+        currentWorkerPin = pin;
+        workerHistory = res;
+        localStorage.setItem("factory_worker_name", name);
+        localStorage.setItem("factory_worker_pin", pin);
+        localStorage.setItem("cache_worker_hist", JSON.stringify(res));
+        document.getElementById("loginWorkerPin").value = "";
+        openWorkerPortal(res);
+      } else {
+        err.textContent = res.error || "Galat PIN";
+        err.classList.remove("hidden");
       }
+    }
+
+    function openWorkerPortal(data) {
+      document.getElementById("workerLoginBox").classList.add("hidden");
+      document.getElementById("workerPortalBox").classList.remove("hidden");
+      document.getElementById("loggedWorkerTitle").textContent = currentWorker;
+      if (data) renderWorkerHistory(data);
+    }
+
+    function logoutWorker() {
+      currentWorker = "";
+      currentWorkerPin = "";
+      localStorage.removeItem("factory_worker_name");
+      localStorage.removeItem("factory_worker_pin");
+      localStorage.removeItem("cache_worker_hist");
+      document.getElementById("workerPortalBox").classList.add("hidden");
+      document.getElementById("workerLoginBox").classList.remove("hidden");
+      document.getElementById("workerMsg").classList.add("hidden");
+    }
+
+    function switchWorkerTab(tab) {
+      const addPanel = document.getElementById("wPanel-add");
+      const histPanel = document.getElementById("wPanel-history");
+      const addBtn = document.getElementById("wTab-add");
+      const histBtn = document.getElementById("wTab-history");
+
+      if (tab === "add") {
+        addPanel.classList.remove("hidden");
+        histPanel.classList.add("hidden");
+        addBtn.className = "py-2.5 rounded-xl text-sm font-bold bg-indigo-600 text-white shadow-sm";
+        histBtn.className = "py-2.5 rounded-xl text-sm font-bold bg-white text-slate-700 border";
+      } else {
+        addPanel.classList.add("hidden");
+        histPanel.classList.remove("hidden");
+        histBtn.className = "py-2.5 rounded-xl text-sm font-bold bg-indigo-600 text-white shadow-sm";
+        addBtn.className = "py-2.5 rounded-xl text-sm font-bold bg-white text-slate-700 border";
+        renderWorkerHistory(workerHistory);
+      }
+    }
+
+    async function loadWorkerHistory() {
+      if (!currentWorker || !currentWorkerPin) return;
+      setSyncing(true);
+      const res = await apiGet({ action: "workerData", worker: currentWorker, pin: currentWorkerPin });
+      setSyncing(false);
+      if (res.ok) {
+        workerHistory = res;
+        localStorage.setItem("cache_worker_hist", JSON.stringify(res));
+        renderWorkerHistory(res);
+      }
+    }
+
+    function renderWorkerHistory(data) {
+      document.getElementById("myTodayPieces").textContent = data.todayPieces || 0;
+      document.getElementById("myTotalPieces").textContent = data.totalPieces || 0;
+      document.getElementById("myHistoryBody").innerHTML = (data.entries || []).map(en => `
+        <tr>
+          <td class="p-3 whitespace-nowrap">${en.date}<br><span class="text-xs text-slate-400">${en.time}</span></td>
+          <td class="p-3 font-medium">${en.item}</td>
+          <td class="p-3 text-right font-bold text-indigo-700">${en.pieces} pcs</td>
+        </tr>
+      `).join("") || `<tr><td colspan="3" class="p-4 text-center text-slate-400">Abhi koi kaam record nahi hai</td></tr>`;
     }
 
     function showWorkerMsg(text, ok) {
@@ -281,23 +721,34 @@
       btn.disabled = true;
       btn.textContent = "Saving...";
 
-      const worker = document.getElementById("wWorker").value;
       const item = document.getElementById("wItem").value;
-      const pieces = document.getElementById("wPieces").value;
+      const pieces = Number(document.getElementById("wPieces").value);
 
-      const res = await apiPost({ action: "addEntry", worker, item, pieces });
+      const res = await apiPost({
+        action: "addEntry",
+        worker: currentWorker,
+        workerPin: currentWorkerPin,
+        item,
+        pieces
+      });
+
       btn.disabled = false;
       btn.textContent = "Entry Save Karein";
 
       if (res.ok) {
-        showWorkerMsg(`Saved! ${worker} - ${pieces} pcs (${item}) [${res.date} ${res.time}]`, true);
+        showWorkerMsg(`Saved! ${pieces} pcs (${item}) [${res.date} ${res.time}]`, true);
         document.getElementById("wPieces").value = "";
+        workerHistory.todayPieces = (workerHistory.todayPieces || 0) + pieces;
+        workerHistory.totalPieces = (workerHistory.totalPieces || 0) + pieces;
+        workerHistory.entries.unshift({ date: res.date, time: res.time, item, pieces });
+        localStorage.setItem("cache_worker_hist", JSON.stringify(workerHistory));
+        renderWorkerHistory(workerHistory);
       } else {
         showWorkerMsg(res.error || "Error aa gaya.", false);
       }
     }
 
-    // ---- VIEW SWITCHING ----
+    // ---- ADMIN VIEW & LOCK ----
     function toggleAdminView() {
       const workerView = document.getElementById("workerView");
       const loginView = document.getElementById("adminLoginView");
@@ -310,34 +761,62 @@
         workerView.classList.add("hidden");
         btn.textContent = "Worker Page";
         sub.textContent = "Admin Dashboard";
-        if (adminPin) {
+        updateFaceIdUI();
+
+        if (adminPin || faceToken) {
           adminView.classList.remove("hidden");
+          renderAdminAll();
           loadAdminData();
         } else {
           loginView.classList.remove("hidden");
+          // Agar Face ID set hai to tap karte hi seedha Face ID trigger karein
+          if (savedFaceCredId && preloadedFaceChallenge) {
+            loginWithFaceID();
+          }
         }
       } else {
         loginView.classList.add("hidden");
         adminView.classList.add("hidden");
         workerView.classList.remove("hidden");
         btn.textContent = "Admin Panel";
-        sub.textContent = "Worker Piece Entry";
+        sub.textContent = "Worker Portal";
         loadPublicData();
       }
     }
 
-    async function loginAdmin() {
+    function lockAdminSession() {
+      adminPin = "";
+      faceToken = "";
+      sessionStorage.removeItem("factory_admin_pin");
+      sessionStorage.removeItem("factory_face_token");
+      document.getElementById("adminView").classList.add("hidden");
+      document.getElementById("adminLoginView").classList.remove("hidden");
+      updateFaceIdUI();
+      preloadFaceIdChallenge();
+    }
+
+    async function loginAdminWithPin(e) {
+      e.preventDefault();
       const pin = document.getElementById("adminPinInput").value.trim();
       const err = document.getElementById("loginErr");
+      const btn = document.getElementById("adminLoginBtn");
       err.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "Opening...";
 
       const res = await apiGet({ action: "admin", pin });
+      btn.disabled = false;
+      btn.textContent = "Unlock with PIN";
+
       if (res.ok) {
         adminPin = pin;
         sessionStorage.setItem("factory_admin_pin", pin);
         adminData = res;
+        localStorage.setItem("cache_admin_data", JSON.stringify(res));
+        document.getElementById("adminPinInput").value = "";
         document.getElementById("adminLoginView").classList.add("hidden");
         document.getElementById("adminView").classList.remove("hidden");
+        updateFaceIdUI();
         renderAdminAll();
       } else {
         err.textContent = res.error || "Galat PIN";
@@ -346,11 +825,25 @@
     }
 
     async function loadAdminData() {
-      const res = await apiGet({ action: "admin", pin: adminPin });
+      setSyncing(true);
+      const btn = document.getElementById("refreshAdminBtn");
+      if (btn) btn.textContent = "Syncing...";
+      const res = await apiGet({ action: "admin", ...adminAuthFields() });
+      if (btn) btn.textContent = "Refresh Data";
+      setSyncing(false);
+
       if (res.ok) {
         adminData = res;
+        localStorage.setItem("cache_admin_data", JSON.stringify(res));
         renderAdminAll();
+      } else {
+        lockAdminSession();
       }
+    }
+
+    function saveAdminCacheAndRender() {
+      localStorage.setItem("cache_admin_data", JSON.stringify(adminData));
+      renderAdminAll();
     }
 
     function switchTab(name) {
@@ -363,9 +856,8 @@
     }
 
     function renderAdminAll() {
-      // Stats
       let tPieces = 0, tEarned = 0, tPaid = 0;
-      adminData.summary.forEach(s => {
+      (adminData.summary || []).forEach(s => {
         tPieces += s.pieces;
         tEarned += s.earned;
         tPaid += s.paid;
@@ -375,8 +867,7 @@
       document.getElementById("statPaid").textContent = "₹" + tPaid.toLocaleString("en-IN");
       document.getElementById("statBalance").textContent = "₹" + (tEarned - tPaid).toLocaleString("en-IN");
 
-      // Summary Table
-      document.getElementById("summaryTableBody").innerHTML = adminData.summary.map(s => `
+      document.getElementById("summaryTableBody").innerHTML = (adminData.summary || []).map(s => `
         <tr>
           <td class="p-3 font-semibold">${s.worker}</td>
           <td class="p-3">${s.pieces}</td>
@@ -389,13 +880,15 @@
         </tr>
       `).join("") || `<tr><td colspan="6" class="p-4 text-center text-slate-400">Koi data nahi hai</td></tr>`;
 
-      // Worker Dropdowns
-      const workerOpts = adminData.workers.map(w => `<option value="${w.name}">${w.name}</option>`).join("");
+      const workerOpts = (adminData.workers || []).map(w => `<option value="${w.name}">${w.name}</option>`).join("");
+      const prevPW = document.getElementById("pWorker").value;
+      const prevFW = document.getElementById("filterWorker").value;
       document.getElementById("pWorker").innerHTML = `<option value="">-- Worker chunein --</option>` + workerOpts;
       document.getElementById("filterWorker").innerHTML = `<option value="">Sabhi Workers</option>` + workerOpts;
+      if (prevPW) document.getElementById("pWorker").value = prevPW;
+      if (prevFW) document.getElementById("filterWorker").value = prevFW;
 
-      // Payments Table
-      document.getElementById("paymentsTableBody").innerHTML = adminData.payments.map(p => `
+      document.getElementById("paymentsTableBody").innerHTML = (adminData.payments || []).map(p => `
         <tr>
           <td class="p-3">${p.date}</td>
           <td class="p-3 font-semibold">${p.worker}</td>
@@ -404,8 +897,7 @@
         </tr>
       `).join("") || `<tr><td colspan="4" class="p-4 text-center text-slate-400">Abhi koi payment record nahi hai</td></tr>`;
 
-      // Rates Table
-      document.getElementById("ratesTableBody").innerHTML = adminData.rates.map(r => `
+      document.getElementById("ratesTableBody").innerHTML = (adminData.rates || []).map(r => `
         <tr>
           <td class="p-3 font-semibold">${r.item}</td>
           <td class="p-3 font-bold text-indigo-700">₹${r.rate} / piece</td>
@@ -415,11 +907,15 @@
         </tr>
       `).join("") || `<tr><td colspan="3" class="p-4 text-center text-slate-400">Koi rate add nahi hai</td></tr>`;
 
-      // Workers List + QR
-      document.getElementById("workersList").innerHTML = adminData.workers.map(w => `
-        <li class="flex justify-between bg-slate-50 px-3 py-2 rounded-lg">
-          <span class="font-medium">${w.name}</span>
-          <span class="text-slate-400">${w.phone}</span>
+      document.getElementById("workersList").innerHTML = (adminData.workers || []).map(w => `
+        <li class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-lg">
+          <div>
+            <span class="font-semibold">${w.name}</span>
+            <span class="text-xs text-slate-500 ml-2">PIN: <b>${w.pin || "Not Set"}</b></span>
+          </div>
+          <button onclick="changeWorkerPin('${w.name}')" class="text-xs bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg font-semibold">
+            ${w.pin ? "Change PIN" : "Set PIN"}
+          </button>
         </li>
       `).join("") || `<li class="text-slate-400">Koi worker add nahi hai</li>`;
 
@@ -433,7 +929,7 @@
 
     function renderEntries() {
       const f = document.getElementById("filterWorker").value;
-      const list = f ? adminData.entries.filter(e => e.worker === f) : adminData.entries;
+      const list = f ? adminData.entries.filter(e => e.worker === f) : (adminData.entries || []);
       document.getElementById("entriesTableBody").innerHTML = list.map(en => `
         <tr>
           <td class="p-3 whitespace-nowrap">${en.date} <span class="text-xs text-slate-400">${en.time}</span></td>
@@ -457,60 +953,102 @@
 
     async function addPayment(e) {
       e.preventDefault();
-      const res = await apiPost({
-        action: "addPayment",
-        pin: adminPin,
-        worker: document.getElementById("pWorker").value,
-        amount: document.getElementById("pAmount").value,
-        date: document.getElementById("pDate").value,
-        note: document.getElementById("pNote").value
-      });
+      const btn = document.getElementById("pSubmitBtn");
+      const worker = document.getElementById("pWorker").value;
+      const amount = Number(document.getElementById("pAmount").value);
+      const date = document.getElementById("pDate").value;
+      const note = document.getElementById("pNote").value;
+
+      btn.disabled = true; btn.textContent = "Saving...";
+      const res = await apiPost({ action: "addPayment", ...adminAuthFields(), worker, amount, date, note });
+      btn.disabled = false; btn.textContent = "Save Payment";
+
       if (res.ok) {
         document.getElementById("pAmount").value = "";
-        loadAdminData();
+        adminData.payments.unshift({ id: "P" + Date.now(), date, worker, amount, note });
+        let s = adminData.summary.find(x => x.worker === worker);
+        if (!s) { s = { worker, pieces: 0, earned: 0, paid: 0, balance: 0 }; adminData.summary.push(s); }
+        s.paid += amount;
+        s.balance = s.earned - s.paid;
+        saveAdminCacheAndRender();
       } else alert(res.error);
     }
 
     async function saveRate(e) {
       e.preventDefault();
-      const res = await apiPost({
-        action: "saveRate",
-        pin: adminPin,
-        item: document.getElementById("rItem").value,
-        rate: document.getElementById("rPrice").value
-      });
+      const btn = document.getElementById("rSubmitBtn");
+      const item = document.getElementById("rItem").value.trim();
+      const rate = Number(document.getElementById("rPrice").value);
+
+      btn.disabled = true; btn.textContent = "Saving...";
+      const res = await apiPost({ action: "saveRate", ...adminAuthFields(), item, rate });
+      btn.disabled = false; btn.textContent = "Save Rate";
+
       if (res.ok) {
         document.getElementById("rItem").value = "";
         document.getElementById("rPrice").value = "";
-        loadAdminData();
+        const existing = adminData.rates.find(r => r.item.toLowerCase() === item.toLowerCase());
+        if (existing) existing.rate = rate;
+        else adminData.rates.push({ item, rate });
+        saveAdminCacheAndRender();
       } else alert(res.error);
     }
 
     async function deleteRate(item) {
       if (!confirm(`"${item}" ka rate delete karein?`)) return;
-      const res = await apiPost({ action: "deleteRate", pin: adminPin, item });
-      if (res.ok) loadAdminData();
+      adminData.rates = adminData.rates.filter(r => r.item !== item);
+      saveAdminCacheAndRender();
+      const res = await apiPost({ action: "deleteRate", ...adminAuthFields(), item });
+      if (!res.ok) loadAdminData();
     }
 
     async function addWorker(e) {
       e.preventDefault();
-      const res = await apiPost({
-        action: "addWorker",
-        pin: adminPin,
-        name: document.getElementById("newWorkerName").value,
-        phone: document.getElementById("newWorkerPhone").value
-      });
+      const btn = document.getElementById("addWorkerBtn");
+      const name = document.getElementById("newWorkerName").value.trim();
+      const phone = document.getElementById("newWorkerPhone").value.trim();
+      const workerPin = document.getElementById("newWorkerPin").value.trim();
+
+      btn.disabled = true; btn.textContent = "Adding...";
+      const res = await apiPost({ action: "addWorker", ...adminAuthFields(), name, phone, workerPin });
+      btn.disabled = false; btn.textContent = "Add Worker";
+
       if (res.ok) {
         document.getElementById("newWorkerName").value = "";
         document.getElementById("newWorkerPhone").value = "";
-        loadAdminData();
+        document.getElementById("newWorkerPin").value = "";
+        adminData.workers.push({ id: "W" + Date.now(), name, phone, pin: workerPin });
+        if (!adminData.summary.find(s => s.worker === name)) {
+          adminData.summary.push({ worker: name, pieces: 0, earned: 0, paid: 0, balance: 0 });
+        }
+        saveAdminCacheAndRender();
       } else alert(res.error);
+    }
+
+    async function changeWorkerPin(name) {
+      const newPin = prompt(`${name} ke liye naya 4-digit PIN daalein:`);
+      if (!newPin || !newPin.trim()) return;
+      const w = adminData.workers.find(x => x.name === name);
+      if (w) { w.pin = newPin.trim(); saveAdminCacheAndRender(); }
+      const res = await apiPost({ action: "updateWorkerPin", ...adminAuthFields(), name, workerPin: newPin.trim() });
+      if (!res.ok) { alert(res.error); loadAdminData(); }
     }
 
     async function deleteEntry(id) {
       if (!confirm("Ye entry delete karein?")) return;
-      const res = await apiPost({ action: "deleteEntry", pin: adminPin, id });
-      if (res.ok) loadAdminData();
+      const entry = adminData.entries.find(e => e.id === id);
+      if (entry) {
+        adminData.entries = adminData.entries.filter(e => e.id !== id);
+        const s = adminData.summary.find(x => x.worker === entry.worker);
+        if (s) {
+          s.pieces -= entry.pieces;
+          s.earned -= entry.total;
+          s.balance = s.earned - s.paid;
+        }
+        saveAdminCacheAndRender();
+      }
+      const res = await apiPost({ action: "deleteEntry", ...adminAuthFields(), id });
+      if (!res.ok) loadAdminData();
     }
   </script>
 </body>
