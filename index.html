@@ -350,7 +350,7 @@
   </section>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxbstAyPtyO-mkbd-kX8iAnq0uMrCtfvKpkwhtugLxieJfhIS5aN3hKcQRS9RgXrwpN/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbykB3qb-aeAafJCU0Bja6VlVzWToX7ROO8MfwlNeSupRz64_bIIV0RaLajHHDjpCMRO/exec";
 
     let adminPin = sessionStorage.getItem("factory_admin_pin") || "";
     let faceToken = sessionStorage.getItem("factory_face_token") || "";
@@ -528,7 +528,6 @@
       btnText.textContent = "Face ID Scan ho raha hai...";
 
       try {
-        // Challenge pehle se preloaded ho to instant call hoga (iOS Safari gesture safe)
         let chal = preloadedFaceChallenge;
         if (!chal) {
           const cRes = await apiGet({ action: "getFaceChallenge" });
@@ -769,7 +768,6 @@
           loadAdminData();
         } else {
           loginView.classList.remove("hidden");
-          // Agar Face ID set hai to tap karte hi seedha Face ID trigger karein
           if (savedFaceCredId && preloadedFaceChallenge) {
             loginWithFaceID();
           }
@@ -972,84 +970,3 @@
         s.balance = s.earned - s.paid;
         saveAdminCacheAndRender();
       } else alert(res.error);
-    }
-
-    async function saveRate(e) {
-      e.preventDefault();
-      const btn = document.getElementById("rSubmitBtn");
-      const item = document.getElementById("rItem").value.trim();
-      const rate = Number(document.getElementById("rPrice").value);
-
-      btn.disabled = true; btn.textContent = "Saving...";
-      const res = await apiPost({ action: "saveRate", ...adminAuthFields(), item, rate });
-      btn.disabled = false; btn.textContent = "Save Rate";
-
-      if (res.ok) {
-        document.getElementById("rItem").value = "";
-        document.getElementById("rPrice").value = "";
-        const existing = adminData.rates.find(r => r.item.toLowerCase() === item.toLowerCase());
-        if (existing) existing.rate = rate;
-        else adminData.rates.push({ item, rate });
-        saveAdminCacheAndRender();
-      } else alert(res.error);
-    }
-
-    async function deleteRate(item) {
-      if (!confirm(`"${item}" ka rate delete karein?`)) return;
-      adminData.rates = adminData.rates.filter(r => r.item !== item);
-      saveAdminCacheAndRender();
-      const res = await apiPost({ action: "deleteRate", ...adminAuthFields(), item });
-      if (!res.ok) loadAdminData();
-    }
-
-    async function addWorker(e) {
-      e.preventDefault();
-      const btn = document.getElementById("addWorkerBtn");
-      const name = document.getElementById("newWorkerName").value.trim();
-      const phone = document.getElementById("newWorkerPhone").value.trim();
-      const workerPin = document.getElementById("newWorkerPin").value.trim();
-
-      btn.disabled = true; btn.textContent = "Adding...";
-      const res = await apiPost({ action: "addWorker", ...adminAuthFields(), name, phone, workerPin });
-      btn.disabled = false; btn.textContent = "Add Worker";
-
-      if (res.ok) {
-        document.getElementById("newWorkerName").value = "";
-        document.getElementById("newWorkerPhone").value = "";
-        document.getElementById("newWorkerPin").value = "";
-        adminData.workers.push({ id: "W" + Date.now(), name, phone, pin: workerPin });
-        if (!adminData.summary.find(s => s.worker === name)) {
-          adminData.summary.push({ worker: name, pieces: 0, earned: 0, paid: 0, balance: 0 });
-        }
-        saveAdminCacheAndRender();
-      } else alert(res.error);
-    }
-
-    async function changeWorkerPin(name) {
-      const newPin = prompt(`${name} ke liye naya 4-digit PIN daalein:`);
-      if (!newPin || !newPin.trim()) return;
-      const w = adminData.workers.find(x => x.name === name);
-      if (w) { w.pin = newPin.trim(); saveAdminCacheAndRender(); }
-      const res = await apiPost({ action: "updateWorkerPin", ...adminAuthFields(), name, workerPin: newPin.trim() });
-      if (!res.ok) { alert(res.error); loadAdminData(); }
-    }
-
-    async function deleteEntry(id) {
-      if (!confirm("Ye entry delete karein?")) return;
-      const entry = adminData.entries.find(e => e.id === id);
-      if (entry) {
-        adminData.entries = adminData.entries.filter(e => e.id !== id);
-        const s = adminData.summary.find(x => x.worker === entry.worker);
-        if (s) {
-          s.pieces -= entry.pieces;
-          s.earned -= entry.total;
-          s.balance = s.earned - s.paid;
-        }
-        saveAdminCacheAndRender();
-      }
-      const res = await apiPost({ action: "deleteEntry", ...adminAuthFields(), id });
-      if (!res.ok) loadAdminData();
-    }
-  </script>
-</body>
-</html>
